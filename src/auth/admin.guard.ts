@@ -30,7 +30,7 @@ export class AdminGuard implements CanActivate {
     if (!user) {
       throw new UnauthorizedException('User no longer exists.');
     }
-    if (user.role !== 'admin') {
+    if (user.role !== 'admin' && user.role !== 'super_admin') {
       throw new ForbiddenException('Administrator access is required.');
     }
 

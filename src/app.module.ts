@@ -15,6 +15,10 @@ import { UpdateInspectionFields20261106230000 } from './database/migrations/2026
 import { SplitInspectionAreas20261107000000 } from './database/migrations/20261107000000-split-inspection-areas.js';
 import { AddGhatOwnership20261107100000 } from './database/migrations/20261107100000-add-ghat-ownership.js';
 import { AddInspectionLocationAndPhotos20261107110000 } from './database/migrations/20261107110000-add-inspection-location-and-photos.js';
+import { AddModuleAccess20261120120000 } from './database/migrations/20261120120000-add-module-access.js';
+import { BackfillChhathModuleRoles20261120130000 } from './database/migrations/20261120130000-backfill-chhath-module-roles.js';
+import { CreateUserModuleRoles20261120140000 } from './database/migrations/20261120140000-create-user-module-roles.js';
+import { RestoreUserModuleRolesJsonb20261120150000 } from './database/migrations/20261120150000-restore-user-module-roles-jsonb.js';
 import { GhatsModule } from './ghats/ghats.module.js';
 
 function validateEnvironment(config: Record<string, unknown>) {
@@ -86,6 +90,10 @@ function validateEnvironment(config: Record<string, unknown>) {
           SplitInspectionAreas20261107000000,
           AddGhatOwnership20261107100000,
           AddInspectionLocationAndPhotos20261107110000,
+          AddModuleAccess20261120120000,
+          BackfillChhathModuleRoles20261120130000,
+          CreateUserModuleRoles20261120140000,
+          RestoreUserModuleRolesJsonb20261120150000,
         ],
       }),
     }),

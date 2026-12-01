@@ -31,7 +31,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: JwtPayload) {
     const user = await this.users.findOne({
       where: { id: payload.sub },
-      select: { username: true, role: true },
+      select: { username: true, role: true, moduleRoles: true },
     });
     if (!user) {
       throw new UnauthorizedException('User no longer exists.');
@@ -40,6 +40,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       userId: payload.sub,
       username: user.username ?? payload.username,
       role: user.role as UserRole,
+      moduleRoles: user.role === 'super_admin' ? {} : user.moduleRoles ?? {},
     };
   }
 }

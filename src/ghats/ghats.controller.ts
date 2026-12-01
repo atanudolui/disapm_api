@@ -28,13 +28,14 @@ import {
 } from './dto/inspection.dto.js';
 import type { UploadedInspectionPhoto } from './ghat-inspection-photo.entity.js';
 import { GhatsService } from './ghats.service.js';
+import { ChhathPujaAccessGuard } from './chhath-puja-access.guard.js';
 
 interface AuthenticatedRequest extends Request {
-  user: { userId: string; username: string; role: 'user' | 'admin' };
+  user: { userId: string; username: string; role: 'user' | 'admin' | 'super_admin'; moduleRoles: Record<string, 'user' | 'admin'> };
 }
 
 @Controller()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ChhathPujaAccessGuard)
 export class GhatsController {
   constructor(private readonly ghats: GhatsService) {}
 

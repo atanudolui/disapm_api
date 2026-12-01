@@ -6,7 +6,9 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export type UserRole = 'user' | 'admin';
+export type UserRole = 'user' | 'admin' | 'super_admin';
+export type ModuleRole = 'user' | 'admin';
+export type ModuleRoles = Record<string, ModuleRole>;
 
 @Entity({ name: 'users' })
 export class User {
@@ -24,6 +26,9 @@ export class User {
 
   @Column({ type: 'varchar', length: 20, default: 'user' })
   role!: UserRole;
+
+  @Column({ name: 'module_roles', type: 'jsonb', default: () => "'{}'::jsonb" })
+  moduleRoles!: ModuleRoles;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

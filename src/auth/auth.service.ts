@@ -11,7 +11,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { compare, hash } from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
 import { QueryFailedError, Repository } from 'typeorm';
-import { User, type UserRole } from './user.entity.js';
+import { User, type ModuleRoles, type UserRole } from './user.entity.js';
 
 const BCRYPT_COST = 12;
 
@@ -27,7 +27,12 @@ export class AuthService {
     name: string,
     password: string,
     role: UserRole = 'user',
+    moduleRoles: ModuleRoles = { chhath_puja: 'user' },
+    requesterRole: UserRole = 'admin',
   ) {
+    if (role === 'super_admin') {
+      await this.assertCanGrantSuperAdmin(requesterRole);
+    }
     const normalizedUsername = username.trim().toLowerCase();
     const normalizedName = name.trim();
 
@@ -48,6 +53,7 @@ export class AuthService {
       username: string;
       name: string;
       role: UserRole;
+      moduleRoles: Record<string, 'user' | 'admin'>;
       createdAt: Date;
     };
     try {
@@ -58,13 +64,16 @@ export class AuthService {
           name: normalizedName,
           passwordHash,
           role,
+          moduleRoles: role === 'super_admin' ? {} : validateModuleRoles(moduleRoles),
         }),
       );
+      const assignedModuleRoles = role === 'super_admin' ? {} : validateModuleRoles(moduleRoles);
       user = {
         id: savedUser.id,
         username: savedUser.username,
         name: savedUser.name,
         role: savedUser.role,
+        moduleRoles: assignedModuleRoles,
         createdAt: savedUser.createdAt,
       };
     } catch (error) {
@@ -95,6 +104,7 @@ export class AuthService {
         username: user.username,
         name: user.name,
         role: user.role,
+        moduleRoles: user.role === 'super_admin' ? {} : user.moduleRoles ?? {},
       },
       accessToken: await this.signToken(user.id, user.username),
     };
@@ -108,13 +118,17 @@ export class AuthService {
         username: true,
         name: true,
         role: true,
+        moduleRoles: true,
         createdAt: true,
       },
     });
     if (!user) {
       throw new UnauthorizedException('User no longer exists.');
     }
-    return user;
+    return {
+      ...user,
+      moduleRoles: user.role === 'super_admin' ? {} : user.moduleRoles ?? {},
+    };
   }
 
   async changePassword(
@@ -142,18 +156,23 @@ export class AuthService {
     return { success: true };
   }
 
-  listUsers() {
-    return this.users.find({
+  async listUsers() {
+    const users = await this.users.find({
       select: {
         id: true,
         username: true,
         name: true,
         role: true,
+        moduleRoles: true,
         createdAt: true,
         updatedAt: true,
       },
       order: { createdAt: 'DESC' },
     });
+    return users.map((user) => ({
+      ...user,
+      moduleRoles: user.role === 'super_admin' ? {} : user.moduleRoles ?? {},
+    }));
   }
 
   async updateUser(
@@ -162,12 +181,17 @@ export class AuthService {
     name: string | undefined,
     password: string | undefined,
     role: UserRole | undefined,
+    moduleRoles: ModuleRoles | undefined,
+    requesterRole: UserRole = 'admin',
   ) {
+    if (role === 'super_admin') {
+      await this.assertCanGrantSuperAdmin(requesterRole);
+    }
     if (
       username === undefined &&
       name === undefined &&
       password === undefined &&
-      role === undefined
+      role === undefined && moduleRoles === undefined
     ) {
       throw new BadRequestException(
         'Provide a username, name, password, or role to update.',
@@ -202,7 +226,10 @@ export class AuthService {
     if (role !== undefined) {
       user.role = role;
     }
-
+    if (moduleRoles !== undefined) {
+      user.moduleRoles = validateModuleRoles(moduleRoles);
+    }
+    if (user.role === 'super_admin') user.moduleRoles = {};
     try {
       const savedUser = await this.users.save(user);
       return {
@@ -210,6 +237,7 @@ export class AuthService {
         username: savedUser.username,
         name: savedUser.name,
         role: savedUser.role,
+        moduleRoles: savedUser.role === 'super_admin' ? {} : savedUser.moduleRoles ?? {},
         createdAt: savedUser.createdAt,
         updatedAt: savedUser.updatedAt,
       };
@@ -240,6 +268,14 @@ export class AuthService {
     return hash(password, BCRYPT_COST);
   }
 
+  private async assertCanGrantSuperAdmin(requesterRole: UserRole) {
+    if (requesterRole === 'super_admin') return;
+    const existingSuperAdmins = await this.users.countBy({ role: 'super_admin' });
+    if (requesterRole !== 'admin' || existingSuperAdmins > 0) {
+      throw new ForbiddenException('Only a super admin can grant super admin access.');
+    }
+  }
+
   private signToken(userId: string, username: string) {
     return this.jwt.signAsync({ sub: userId, username });
   }
@@ -250,6 +286,18 @@ function isUniqueViolation(error: unknown): boolean {
     error instanceof QueryFailedError &&
     (error.driverError as { code?: string }).code === '23505'
   );
+}
+
+function validateModuleRoles(value: Record<string, 'user' | 'admin'>) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new BadRequestException('Module roles must be an object.');
+  }
+  for (const [module, moduleRole] of Object.entries(value)) {
+    if (!/^[a-z][a-z0-9_]{1,63}$/.test(module) || !['user', 'admin'].includes(moduleRole)) {
+      throw new BadRequestException('Each module needs a valid identifier and user or admin role.');
+    }
+  }
+  return value;
 }
 
 function conflictForUniqueViolation(error: unknown): ConflictException {

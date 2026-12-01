@@ -1,6 +1,7 @@
 import {
   IsIn,
   IsOptional,
+  IsObject,
   IsString,
   MaxLength,
   MinLength,
@@ -23,6 +24,10 @@ export class CreateUserDto {
   password!: string;
 
   @IsOptional()
-  @IsIn(['user', 'admin'])
-  role?: 'user' | 'admin';
+  @IsIn(['user', 'admin', 'super_admin'])
+  role?: 'user' | 'admin' | 'super_admin';
+
+  @IsOptional()
+  @IsObject()
+  moduleRoles?: Record<string, 'user' | 'admin'>;
 }

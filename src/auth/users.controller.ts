@@ -19,7 +19,7 @@ import { UpdateUserDto } from './dto/update-user.dto.js';
 import { AdminGuard } from './admin.guard.js';
 
 interface AuthenticatedRequest extends Request {
-  user: { userId: string; username: string };
+  user: { userId: string; username: string; role: 'user' | 'admin' | 'super_admin' };
 }
 
 @Controller('users')
@@ -34,12 +34,14 @@ export class UsersController {
 
   @Post()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  createUser(@Body() dto: CreateUserDto) {
+  createUser(@Body() dto: CreateUserDto, @Req() request: AuthenticatedRequest) {
     return this.auth.createUser(
       dto.username,
       dto.name,
       dto.password,
       dto.role,
+      dto.moduleRoles,
+      request.user.role,
     );
   }
 
@@ -48,6 +50,7 @@ export class UsersController {
   updateUser(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: UpdateUserDto,
+    @Req() request: AuthenticatedRequest,
   ) {
     return this.auth.updateUser(
       id,
@@ -55,6 +58,8 @@ export class UsersController {
       dto.name,
       dto.password,
       dto.role,
+      dto.moduleRoles,
+      request.user.role,
     );
   }
 

@@ -47,7 +47,13 @@ Sign in with the username and password. Existing users receive a unique
 username from their previous account name during migration. Only administrators can access the
 Users module and its API. The API checks the user's current database role on
 every Users request, so role changes take effect immediately. New accounts
-default to the `user` role; roles are `user` and `admin`.
+default to the `user` role; account roles are `user` and `admin`. Users can
+also have a separate role for each module. The current Chhath Puja module
+includes Ghats and inspection reports; its `user` role sees owned data and its
+`admin` role can manage all module data. Super admins automatically have access
+to every module. An existing administrator can grant the first super admin;
+after that, only a super admin can grant the role. Per-module assignments are
+stored in the user's `module_roles` JSONB value.
 
 To populate a local development database with 10 dummy ghats and 10 sample
 user accounts, run `npm run seed:sample-ghats`. The command only connects to a
@@ -65,7 +71,8 @@ the end-to-end tests, so test data is kept apart from development data.
   bearer token
 - `GET /users` — list users; requires an administrator JWT cookie or bearer token
 - `POST /users` — create a user; requires an administrator JWT cookie or bearer token;
-  body: `{"username":"...","name":"...","password":"...","role":"user|admin"}` (role optional);
+  body can include account `role` and a `moduleRoles` map, such as
+  `{"chhath_puja":"admin"}`;
   usernames are case-insensitively unique
 - `PATCH /users/:id` — update username, name, password, and/or role; requires an administrator
 - `DELETE /users/:id` — delete a user; requires an administrator; self-deletion is rejected

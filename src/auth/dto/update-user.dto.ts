@@ -1,6 +1,7 @@
 import {
   IsIn,
   IsNotEmpty,
+  IsObject,
   IsString,
   MaxLength,
   MinLength,
@@ -27,6 +28,10 @@ export class UpdateUserDto {
   password?: string;
 
   @ValidateIf((_object, value) => value !== undefined)
-  @IsIn(['user', 'admin'])
-  role?: 'user' | 'admin';
+  @IsIn(['user', 'admin', 'super_admin'])
+  role?: 'user' | 'admin' | 'super_admin';
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsObject()
+  moduleRoles?: Record<string, 'user' | 'admin'>;
 }

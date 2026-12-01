@@ -26,7 +26,16 @@ import type {
 
 interface UserScope {
   userId: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'super_admin';
+  moduleRoles?: Record<string, 'user' | 'admin'>;
+}
+
+function hasChhathAdminAccess(scope: UserScope) {
+  return scope.role === 'super_admin' || scope.moduleRoles?.chhath_puja === 'admin';
+}
+
+function hasReportsAdminAccess(scope: UserScope) {
+  return hasChhathAdminAccess(scope);
 }
 
 @Injectable()
@@ -47,7 +56,7 @@ export class GhatsService {
       relations: { inspections: { photos: true } },
       order: { district: 'ASC', name: 'ASC' },
     });
-    if (scope.role === 'admin') return ghats;
+    if (hasChhathAdminAccess(scope)) return ghats;
 
     return ghats.filter((ghat) => {
       const hasUserInspection = ghat.inspections.some(
@@ -68,7 +77,7 @@ export class GhatsService {
     });
     if (!ghat) throw new NotFoundException('Ghat not found.');
     this.assertGhatAccess(ghat, scope);
-    if (scope.role !== 'admin') {
+    if (!hasChhathAdminAccess(scope)) {
       ghat.inspections = ghat.inspections.filter(
         (inspection) => inspection.createdBy === scope.userId,
       );
@@ -115,7 +124,7 @@ export class GhatsService {
       relations: { photos: true },
       order: { periodStart: 'DESC', createdAt: 'DESC' },
     });
-    return scope.role === 'admin'
+    return hasChhathAdminAccess(scope)
       ? inspections
       : inspections.filter(
           (inspection) => inspection.createdBy === scope.userId,
@@ -185,7 +194,7 @@ export class GhatsService {
     }
     const inspection = await this.inspections.findOneBy({ id });
     if (!inspection) throw new NotFoundException('Inspection not found.');
-    if (scope.role !== 'admin' && inspection.createdBy !== scope.userId) {
+    if (!hasChhathAdminAccess(scope) && inspection.createdBy !== scope.userId) {
       throw new NotFoundException('Inspection not found.');
     }
 
@@ -267,7 +276,7 @@ export class GhatsService {
     const inspection = await this.inspections.findOneBy({ id: inspectionId });
     if (
       !inspection ||
-      (scope.role !== 'admin' && inspection.createdBy !== scope.userId)
+      (!hasChhathAdminAccess(scope) && inspection.createdBy !== scope.userId)
     ) {
       throw new NotFoundException('Inspection photo not found.');
     }
@@ -293,7 +302,7 @@ export class GhatsService {
       }),
     ]);
     const visibleGhats =
-      scope.role === 'admin'
+      hasReportsAdminAccess(scope)
         ? ghats
         : ghats.filter(
             (ghat) =>
@@ -304,7 +313,7 @@ export class GhatsService {
           );
     const visibleGhatIds = new Set(visibleGhats.map((ghat) => ghat.id));
     const visibleInspections =
-      scope.role === 'admin'
+      hasReportsAdminAccess(scope)
         ? inspections.filter((inspection) =>
             visibleGhatIds.has(inspection.ghatId),
           )
@@ -432,7 +441,7 @@ export class GhatsService {
 
   private assertGhatAccess(ghat: Ghat, scope: UserScope) {
     if (
-      scope.role !== 'admin' &&
+      !hasChhathAdminAccess(scope) &&
       ghat.createdBy !== scope.userId &&
       !ghat.inspections.some(
         (inspection) => inspection.createdBy === scope.userId,
@@ -443,7 +452,7 @@ export class GhatsService {
   }
 
   private assertGhatOwner(ghat: Ghat, scope: UserScope) {
-    if (scope.role !== 'admin' && ghat.createdBy !== scope.userId) {
+    if (!hasChhathAdminAccess(scope) && ghat.createdBy !== scope.userId) {
       throw new NotFoundException('Ghat not found.');
     }
   }
