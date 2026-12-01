@@ -7,8 +7,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "build": "nest build",
-    "deploy": "nest deploy && npm run migration:run",
+    "build": "npm run migration:run &&nest build",
+    "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start:dev1": "nest start",
     "start:dev": "nest start --watch",
