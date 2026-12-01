@@ -24,9 +24,12 @@ Start the API:
 npm run start:dev
 ```
 
-Schema synchronization and automatic migration execution on startup are
-disabled. Apply pending SQL migrations separately before deploying an API
-version that depends on them. The API listens on `http://localhost:3001`. Set
+Schema synchronization and automatic migration execution on API startup are
+disabled. Railway runs `npm run migration:run` as a pre-deploy step, applying
+pending migrations before the new API version goes live. For other deployment
+environments, build the API and run `npm run migration:run` with `DATABASE_URL`
+set before deploying a version that depends on those migrations. The API listens
+on `http://localhost:3001`. Set
 `FRONTEND_ORIGIN` if the frontend runs at a different origin. The frontend
 defaults to this API URL; override it by setting `NEXT_PUBLIC_API_URL` before
 starting Next.js.
