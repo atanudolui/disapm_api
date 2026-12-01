@@ -1,2 +1,2 @@
 [deploy]
-preDeployCommand = "npm run migration:run"
+preDeployCommand = ["npm run migration:run"]
